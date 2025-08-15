@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sip Trip — Order Fresh Juice</title>
+<meta name="theme-color" content="#0f1218">
+<style>
+:root{--bg:#0f1218;--panel:#141924;--line:#242a36;--text:#e9ecf1;--muted:#aeb7c7;--accent:#5cf0c6;--accent2:#7ab8ff;--radius:16px;--pad:18px;--shadow:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+a{color:var(--text);text-decoration:none}
+.topbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);background:linear-gradient(180deg,#0f121880,#0f121800);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
+.actions{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px}
+.badge{display:inline-block;min-width:22px;height:22px;border-radius:999px;background:var(--accent2);color:#001633;padding:0 6px;text-align:center;font-weight:700}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:24px;padding:24px var(--pad);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#141a24 0%, #0f1218 100%)}
+.hero h2{font-size:2rem;margin:.2rem 0}.hero p{color:var(--muted);margin:.2rem 0 1rem}
+.cta{background:var(--accent);color:#001d14;font-weight:800;border:0;border-radius:14px;padding:12px 16px;cursor:pointer}
+.heroImg{width:100%;max-width:280px;justify-self:end;filter:drop-shadow(0 20px 50px rgba(92,240,198,.25));border:1px dashed var(--line);border-radius:12px;height:220px;display:grid;place-items:center;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+.item h3{margin:.6rem 0 .25rem}.item p{margin:.15rem 0;color:var(--muted)}
+.item button{width:100%;padding:12px;border-radius:12px;border:0;background:#fff;color:#10131a;font-weight:800;cursor:pointer}
+.foot{border-top:1px solid var(--line);padding:14px var(--pad);position:sticky;bottom:0;background:#0f1218}
+.stack{display:grid;gap:12px;padding:18px}label{display:grid;gap:6px}
+input,textarea{background:#0b0f16;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px}
+button{cursor:pointer}.muted{color:var(--muted)}
+.ageGate{position:fixed;inset:0;display:grid;place-items:center;background:rgba(2,6,12,.7);backdrop-filter:blur(4px)}
+.hidden{display:none}
+.settings{position:fixed;right:12px;top:58px;max-width:520px;width:calc(100% - 24px);display:none}
+.settings.open{display:block}
+@media (max-width:800px){.hero{grid-template-columns:1fr}.heroImg{justify-self:center}}
+</style>
+</head>
+<body>
+<div id="age-gate" class="ageGate hidden">
+  <div class="card" style="max-width:420px">
+    <h2>21+ Only</h2>
+    <p>By entering, you confirm you are 21 years of age or older.</p>
+    <button id="age-yes" class="cta">I am 21+</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <h1>🧃 Sip Trip</h1>
+  <div class="actions">
+    <a href="#cart" class="chip">Cart <span id="cart-count" class="badge">0</span></a>
+    <button id="settingsBtn" class="chip" title="Settings">Settings</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h2>Flavor-Forward Juices · Freshly Crafted for Pickup or Delivery</h2>
+      <p>Where every sip is a trip.</p>
+      <button id="installBtn" class="cta" hidden>Add to Home Screen</button>
+    </div>
+    <div class="heroImg">Your Bottle Image</div>
+  </section>
+
+  <!-- SETTINGS PANEL -->
+  <section id="settingsPanel" class="settings">
+    <div class="card">
+      <h3>Store Settings</h3>
+      <label>Webhook URL (Apps Script Web App)
+        <input id="webhookInput" placeholder="https://script.google.com/macros/s/.../exec">
+      </label>
+      <div style="display:flex;gap:8px">
+        <button id="saveSettings" class="cta">Save</button>
+        <button id="closeSettings">Close</button>
+      </div>
+      <p class="muted" style="margin-top:8px">Tip: This saves to your browser only (localStorage). You can hardcode it later.</p>
+    </div>
+  </section>
+
+  <section id="catalog" class="grid"></section>
+
+  <section id="cart" class="stack card" style="margin:18px">
+    <h2>Checkout</h2>
+    <div id="cart-list" class="stack"></div>
+    <form id="checkout-form" class="stack">
+      <label>Name <input name="name" required></label>
+      <label>Phone <input name="phone" required placeholder="+1 612 ..."></label>
+      <label>Address or "Pickup" <input name="address" required></label>
+      <label>Notes <textarea name="notes" rows="3" placeholder="Gate code, preferred time, etc."></textarea></label>
+      <button type="submit" class="cta">Place Order</button>
+      <p class="muted">No payment collected here. You'll get a confirmation.</p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <small>© <span id="year"></span> Sip Trip • Please consume responsibly.</small>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+$('#year').textContent = new Date().getFullYear();
+
+// --- Settings panel (paste webhook without touching code) ---
+const settingsBtn = $('#settingsBtn');
+const panel = $('#settingsPanel');
+const webhookInput = $('#webhookInput');
+const saveSettings = $('#saveSettings');
+const closeSettings = $('#closeSettings');
+
+function loadWebhook(){
+  webhookInput.value = localStorage.getItem('siptrip_webhook') || '';
+}
+settingsBtn.addEventListener('click', ()=>{ loadWebhook(); panel.classList.add('open'); });
+closeSettings.addEventListener('click', ()=> panel.classList.remove('open'));
+saveSettings.addEventListener('click', ()=>{
+  const v = webhookInput.value.trim();
+  if(!/^https?:\/\//i.test(v)) { alert('Enter a valid URL'); return; }
+  localStorage.setItem('siptrip_webhook', v);
+  alert('Saved! You can place an order now.');
+  panel.classList.remove('open');
+});
+
+// --- Age Gate ---
+const gate = $('#age-gate');
+const yes = $('#age-yes');
+if (!localStorage.getItem('age_ok')) gate.classList.remove('hidden');
+yes?.addEventListener('click', ()=>{ localStorage.setItem('age_ok','1'); gate.classList.add('hidden'); });
+
+// --- Install prompt (works when hosted with HTTPS + service worker) ---
+let deferredPrompt=null;
+const installBtn = $('#installBtn');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt=e; installBtn.hidden=false; });
+installBtn?.addEventListener('click', async () => {
+  if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; installBtn.hidden = true;
+});
+
+// --- Products ---
+const PRODUCTS = [
+  {id:'quava-groove-12oz-100', name:'Quava Groove', size:'12oz', strength_mg:100, price_cents:1200, ingredients:['Guava','Blueberry','Apple','THC']},
+  {id:'trip-berry-12oz-100', name:'Trip Berry', size:'12oz', strength_mg:100, price_cents:1200, ingredients:['Tropical Blend','Guava','Lemon','THC']},
+  {id:'cream-city-12oz-100', name:'Cream City', size:'12oz', strength_mg:100, price_cents:1300, ingredients:['Orange','Coconut Milk','Peach','THC']},
+  {id:'beachside-sip-12oz-100', name:'Beachside Sip', size:'12oz', strength_mg:100, price_cents:1200, ingredients:['Pineapple','Strawberry','THC']},
+  {id:'aloe-trip-12oz-100', name:'Aloe Trip', size:'12oz', strength_mg:100, price_cents:1200, ingredients:['Aloe Vera','Cucumber','Lime','THC']}
+];
+function money(c){ return `$${(c/100).toFixed(2)}` }
+function getCart(){ try{return JSON.parse(localStorage.getItem('cart')||'[]')}catch{return[]} }
+function saveCart(v){ localStorage.setItem('cart', JSON.stringify(v)); updateCartCount(); }
+function updateCartCount(){ $('#cart-count').textContent = getCart().reduce((n,i)=>n+i.qty,0); }
+
+function renderCatalog(){
+  const catalog = $('#catalog');
+  catalog.innerHTML = PRODUCTS.map(p => `
+    <article class="card item">
+      <h3>${p.name}</h3>
+      <p>${p.size} • ${p.strength_mg}mg</p>
+      <p class="muted">${p.ingredients.join(', ')}</p>
+      <button data-id="${p.id}">Add to cart — ${money(p.price_cents)}</button>
+    </article>
+  `).join('');
+  $$('#catalog button[data-id]').forEach(b=>b.addEventListener('click', e=>{
+    const id = e.currentTarget.dataset.id;
+    const cart = getCart();
+    const found = cart.find(x=>x.id===id);
+    if(found){ found.qty+=1 } else { cart.push({id, qty:1}) }
+    saveCart(cart);
+    e.currentTarget.textContent = 'Added ✓';
+    setTimeout(()=> e.currentTarget.textContent = 'Add to cart — ' + money(PRODUCTS.find(p=>p.id===id).price_cents), 900);
+  }));
+  updateCartCount();
+}
+
+const list = $('#cart-list');
+function renderCart(){
+  const cart = getCart().map(it => ({...it, product: PRODUCTS.find(p=>p.id===it.id)}));
+  if(!cart.length){ list.innerHTML = '<p class="muted">Your cart is empty.</p>'; return; }
+  let total=0;
+  list.innerHTML = cart.map(({id, qty, product})=>{
+    const line = qty * product.price_cents; total+=line;
+    return `<div class="card">
+      <strong>${product.name}</strong> — ${qty} × ${money(product.price_cents)}
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button data-act="minus" data-id="${id}">−</button>
+        <button data-act="plus" data-id="${id}">+</button>
+        <button data-act="remove" data-id="${id}">Remove</button>
+      </div>
+    </div>`;
+  }).join('') + `<div class="card"><strong>Total: ${money(total)}</strong></div>`;
+  list.querySelectorAll('button').forEach(b=>b.addEventListener('click', e=>{
+    const {act,id} = e.currentTarget.dataset;
+    const cart = getCart();
+    const it = cart.find(x=>x.id===id); if(!it) return;
+    if(act==='minus') it.qty = Math.max(0, it.qty-1);
+    if(act==='plus') it.qty += 1;
+    if(act==='remove') it.qty = 0;
+    saveCart(cart.filter(x=>x.qty>0)); renderCart();
+  }));
+}
+
+$('#checkout-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+  const cart = getCart();
+  if(!cart.length) return alert('Your cart is empty.');
+  const payload = { customer:data, cart, timestamp:new Date().toISOString(), store:location.origin };
+
+  const endpoint = localStorage.getItem('siptrip_webhook') || '';
+  if(!endpoint){ alert('Open Settings and paste your Web App URL first.'); return; }
+
+  try{
+    const resp = await fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    if(!resp.ok) throw new Error('Bad response');
+    localStorage.removeItem('cart');
+    alert('Order placed! Check your email/Telegram.');
+    window.scrollTo({top:0, behavior:'smooth'});
+    renderCart(); updateCartCount();
+  }catch(err){
+    console.error(err);
+    alert('Could not place order. Double-check the webhook URL in Settings.');
+  }
+});
+
+renderCatalog(); renderCart();
+</script>
+</body>
+</html>
